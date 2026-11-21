@@ -49,9 +49,11 @@ export default function Registro() {
     setLoading(true);
 
     try {
+      const tipoApi = tipo === 'contratante' ? 'empresa' : tipo;
+
       await register({
         ...formData,
-        tipo, // 'prestador' ou 'contratante' (alinhado com o backend)
+        tipo: tipoApi,// 'prestador' ou 'contratante' (alinhado com o backend)
       });
       // Após o cadastro, se for prestador, redireciona para o perfil para ele preencher a vitrine
       navigate(tipo === 'prestador' ? '/perfil' : '/', { replace: true });
@@ -97,11 +99,10 @@ export default function Registro() {
                 <button
                   type="button"
                   onClick={() => setTipo('prestador')}
-                  className={`p-4 rounded-xl border-2 text-sm font-bold flex flex-col items-center justify-center gap-2 transition-all ${
-                    tipo === 'prestador'
+                  className={`p-4 rounded-xl border-2 text-sm font-bold flex flex-col items-center justify-center gap-2 transition-all ${tipo === 'prestador'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm'
                       : 'border-slate-200 hover:border-emerald-200 text-slate-500 bg-white'
-                  }`}
+                    }`}
                 >
                   <Briefcase className={`w-6 h-6 ${tipo === 'prestador' ? 'text-emerald-600' : 'text-slate-400'}`} />
                   Prestador Autônomo / MEI
@@ -110,11 +111,10 @@ export default function Registro() {
                 <button
                   type="button"
                   onClick={() => setTipo('contratante')}
-                  className={`p-4 rounded-xl border-2 text-sm font-bold flex flex-col items-center justify-center gap-2 transition-all ${
-                    tipo === 'contratante'
+                  className={`p-4 rounded-xl border-2 text-sm font-bold flex flex-col items-center justify-center gap-2 transition-all ${tipo === 'contratante'
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm'
                       : 'border-slate-200 hover:border-emerald-200 text-slate-500 bg-white'
-                  }`}
+                    }`}
                 >
                   <Building2 className={`w-6 h-6 ${tipo === 'contratante' ? 'text-emerald-600' : 'text-slate-400'}`} />
                   Tomador de Serviços

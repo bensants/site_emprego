@@ -187,7 +187,7 @@ export default function Layout() {
       {/* Rodapé Alinhado à Conformidade da LGPD */}
       <footer className="bg-white border-t border-slate-200 py-6 text-xs text-slate-500">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <p>© 2026 Óbidos Conect – Instituto Federal do Pará (IFPA Campus Óbidos).</p>
+          <p>© 2026 Óbidos Conect</p>
           <div className="flex items-center gap-2 text-slate-600">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Privacidade garantida conforme Lei nº 13.709/2018 (LGPD)</span>

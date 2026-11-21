@@ -82,10 +82,7 @@ const UserSchema = new mongoose.Schema(
     enderecoParticular: { type: String, default: '', select: false },
     registroMEI: { type: String, default: '', select: false },
 
-    ativo: {
-      type: Boolean,
-      default: true,
-    },
+    ativo: { type: Boolean, default: true, },
   },
   {
     timestamps: true,

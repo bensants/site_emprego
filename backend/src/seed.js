@@ -1,6 +1,5 @@
 // backend/src/seed.js
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import User from './models/User.js';
 
@@ -11,13 +10,13 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/obidos
 async function seedDatabase() {
   try {
     await mongoose.connect(MONGODB_URI);
+    console.log('🍃Banco do seed:', mongoose.connection.host, mongoose.connection.name);
     console.log('🔄 Conectado ao MongoDB para execução do Seed...');
 
     await User.deleteMany({});
     console.log('🧹 Base antiga limpa.');
 
-    const salt = await bcrypt.genSalt(10);
-    const senhaHash = await bcrypt.hash('123456', salt);
+    const senhaHash = '123456'; // o hash é feito pelo pre('save') do model
 
     await User.create([
       {

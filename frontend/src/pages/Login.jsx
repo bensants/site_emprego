@@ -4,16 +4,9 @@ import { useAuth } from '@/context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  LogIn,
-  Lock,
-  Mail,
-  AlertCircle,
-  ArrowRight,
-  ShieldCheck,
-  Briefcase,
-  MapPin,
-} from 'lucide-react';
+import { Mail, Lock, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/config/demoAccounts';
+
 
 export default function Login() {
   const navigate = useNavigate();
@@ -53,8 +46,9 @@ export default function Login() {
 
   const handlePreencherDemo = (demoEmail) => {
     setEmail(demoEmail);
-    setSenha('obidos123');
+    setSenha(DEMO_PASSWORD);
     setError('');
+
   };
 
   return (
@@ -131,34 +125,29 @@ export default function Login() {
               </Button>
             </form>
 
-            {/* Atalhos Rápidos para Demonstração */}
-            <div className="mt-5 pt-4 border-t border-slate-200/70">
-              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-                Contas de demonstração para teste rápido:
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handlePreencherDemo('maria.pauxis@obidos.com.br')}
-                  className="text-left p-2 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/50 transition-colors text-xs"
-                >
-                  <div className="font-semibold text-slate-800 text-[11px]">Candidata / Maria</div>
-                  <div className="text-slate-500 text-[10px] truncate">maria.pauxis@...</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePreencherDemo('coopao@obidos.com.br')}
-                  className="text-left p-2 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/50 transition-colors text-xs"
-                >
-                  <div className="font-semibold text-slate-800 text-[11px]">Empresa / COOPAO</div>
-                  <div className="text-slate-500 text-[10px] truncate">coopao@...</div>
-                </button>
-              </div>
-              <p className="text-[10px] text-slate-400 mt-2 text-center">
-                Senha de teste padrão: <span className="font-mono text-slate-600 font-bold">obidos123</span>
-              </p>
-            </div>
+            
+              {/* Atalhos de demonstração: só aparecem em desenvolvimento */}
+              {import.meta.env.DEV && (
+                <div className="mt-5 pt-4 border-t border-slate-200/70">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+                    Contas de demonstração (apenas desenvolvimento):
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DEMO_ACCOUNTS.map((acc) => (
+                      <button
+                        key={acc.email}
+                        type="button"
+                        onClick={() => handlePreencherDemo(acc.email)}
+                        className="text-left p-2 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/50 transition-colors text-xs"
+                      >
+                        <div className="font-semibold text-slate-800 text-[11px]">{acc.label}</div>
+                        <div className="text-slate-500 text-[10px] truncate">{acc.email}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
           </CardContent>
 
           <CardFooter className="flex justify-center border-t border-slate-100 bg-slate-50/50 py-3.5 text-xs text-slate-600">

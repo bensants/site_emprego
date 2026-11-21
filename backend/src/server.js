@@ -103,6 +103,7 @@ mongoose
   .connect(MONGODB_URI)
   .then(() => {
     console.log('✅ Conexão com MongoDB estabelecida com sucesso!');
+    console.log('👻Banco do servidor:', mongoose.connection.host, mongoose.connection.name);
   })
   .catch((err) => {
     console.error('❌ Aviso: Falha ao conectar ao MongoDB:', err.message);
