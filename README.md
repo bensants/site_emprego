@@ -1,4 +1,4 @@
-# 🏛️ Óbidos Conect — Plataforma de Intermediação de Serviços para MEIs e Autônomos
+# 🏛️ Óbidos Conect — Plataforma de divulgação e busca de Serviços para MEIs e Autônomos
 
 > **Óbidos/PA (2026)** — Solução computacional para conectar Microempreendedores Individuais (MEIs) e prestadores autônomos à demanda local por serviços no município de Óbidos/PA. Desenvolvida com arquitetura desacoplada, abordagem *Mobile-First*, negociação direta via WhatsApp e estrita conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD – Lei nº 13.709/2018)[cite: 1, 2].
 >

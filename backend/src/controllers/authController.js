@@ -4,8 +4,18 @@ import User from '../models/User.js';
 const JWT_SECRET = process.env.JWT_SECRET || 'obidos_connect_secret_key_2026_jwt_token_auth';
 const JWT_EXPIRES_IN = '7d';
 
+// Tipos de conta que podem ser escolhidos no cadastro público.
+// O tipo 'admin' só pode ser criado por seed ou direto no banco.
+const TIPOS_PUBLICOS = ['candidato', 'empresa', 'prestador'];
+
 const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  // Lido na hora do uso (e não no topo do arquivo) para garantir que o dotenv
+  // já carregou o .env, mesmo com os imports do ES Modules sendo executados antes.
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET não definido nas variáveis de ambiente.');
+  }
+  return jwt.sign({ id: userId }, secret, { expiresIn: JWT_EXPIRES_IN });
 };
 
 export const register = async (req, res) => {
@@ -14,6 +24,10 @@ export const register = async (req, res) => {
 
     if (!nome || !email || !senha) {
       return res.status(400).json({ message: 'Nome, e-mail e senha são obrigatórios.' });
+    }
+
+    if (tipo !== undefined && !TIPOS_PUBLICOS.includes(tipo)) {
+      return res.status(400).json({ message: 'Tipo de conta inválido.' });
     }
 
     const emailNormalizado = email.toLowerCase().trim();

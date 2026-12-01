@@ -1,12 +1,12 @@
-// backend/src/server.js
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 
 import authRoutes from './routes/authRoutes.js';
+import prestadorRoutes from './routes/prestadorRoutes.js';
 import oportunidadeRoutes from './routes/oportunidadeRoutes.js';
-import User from './models/User.js'; 
+import User from './models/User.js';
 
 dotenv.config();
 
@@ -48,6 +48,7 @@ app.get(['/api/health', '/health'], (req, res) => {
 // ROTAS DA APLICAÇÃO
 // ==========================================
 app.use('/api/auth', authRoutes);
+app.use('/api/prestadores', prestadorRoutes);
 app.use('/api/oportunidades', oportunidadeRoutes);
 
 // Rota de Vitrine Pública de Prestadores (MEIs de Óbidos)
@@ -56,6 +57,7 @@ app.get('/api/prestadores', async (req, res) => {
     const { categoria, bairro, busca } = req.query;
 
     const filtro = {
+      tipo: 'prestador',
       ativo: true,
       visivelNoCatalogo: true,
     };
@@ -94,7 +96,7 @@ app.get('/api/prestadores', async (req, res) => {
 // ==========================================
 // 1. Inicia o servidor HTTP imediatamente para atender ao healthcheck do Docker
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Servidor Óbidos Connect rodando na porta ${PORT}`);
+  console.log(`🚀 Servidor Óbidos Conect rodando na porta ${PORT}`);
   console.log(`🌐 Healthcheck ativo em: http://localhost:${PORT}/api/health`);
 });
 
@@ -103,7 +105,7 @@ mongoose
   .connect(MONGODB_URI)
   .then(() => {
     console.log('✅ Conexão com MongoDB estabelecida com sucesso!');
-    console.log('👻Banco do servidor:', mongoose.connection.host, mongoose.connection.name);
+    console.log('🍃Banco do servidor:', mongoose.connection.host, mongoose.connection.name);
   })
   .catch((err) => {
     console.error('❌ Aviso: Falha ao conectar ao MongoDB:', err.message);
