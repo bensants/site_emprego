@@ -1,20 +1,33 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { getJwtSecret } from '../config/jwt.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'obidos_connect_secret_key_2026_jwt_token_auth';
+const extractBearerToken = (req) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  return authHeader.split(' ')[1];
+};
+
+const verifyActiveUser = async (token) => {
+  const decoded = jwt.verify(token, getJwtSecret());
+  const user = await User.findById(decoded.id).select('-senha');
+  if (!user || !user.ativo) {
+    return null;
+  }
+  return user;
+};
 
 export const requireAuth = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const token = extractBearerToken(req);
+    if (!token) {
       return res.status(401).json({ message: 'Acesso não autorizado. Faça login para continuar.' });
     }
 
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
-
-    const user = await User.findById(decoded.id).select('-senha');
-    if (!user || !user.ativo) {
+    const user = await verifyActiveUser(token);
+    if (!user) {
       return res.status(401).json({ message: 'Usuário inválido ou inativo.' });
     }
 
@@ -30,17 +43,15 @@ export const requireAuth = async (req, res, next) => {
 
 export const optionalAuth = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      const decoded = jwt.verify(token, JWT_SECRET);
-      const user = await User.findById(decoded.id).select('-senha');
-      if (user && user.ativo) {
+    const token = extractBearerToken(req);
+    if (token) {
+      const user = await verifyActiveUser(token);
+      if (user) {
         req.user = user;
       }
     }
   } catch {
-    // Ignora erro se for opcional
+    // Token ausente ou inválido não bloqueia rota opcional
   }
   next();
 };

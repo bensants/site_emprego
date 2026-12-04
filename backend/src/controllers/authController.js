@@ -1,29 +1,47 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'obidos_connect_secret_key_2026_jwt_token_auth';
-const JWT_EXPIRES_IN = '7d';
+import Oportunidade from '../models/Oportunidade.js';
+import { getJwtSecret, getJwtExpiresIn } from '../config/jwt.js';
 
 // Tipos de conta que podem ser escolhidos no cadastro público.
 // O tipo 'admin' só pode ser criado por seed ou direto no banco.
 const TIPOS_PUBLICOS = ['candidato', 'empresa', 'prestador'];
+const VERSAO_TERMOS_ATUAL = '1.0';
 
 const generateToken = (userId) => {
-  // Lido na hora do uso (e não no topo do arquivo) para garantir que o dotenv
-  // já carregou o .env, mesmo com os imports do ES Modules sendo executados antes.
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error('JWT_SECRET não definido nas variáveis de ambiente.');
-  }
-  return jwt.sign({ id: userId }, secret, { expiresIn: JWT_EXPIRES_IN });
+  // Lido via helper na hora do uso para respeitar variáveis carregadas pelo dotenv
+  return jwt.sign({ id: userId }, getJwtSecret(), { expiresIn: getJwtExpiresIn() });
 };
 
 export const register = async (req, res) => {
   try {
-    const { nome, email, senha, tipo, telefone, endereco, bairro, cep, cidade, estado, profissao, organizacao, bio, coordenadas } = req.body;
+    const {
+      nome,
+      email,
+      senha,
+      tipo,
+      telefone,
+      endereco,
+      bairro,
+      cep,
+      cidade,
+      estado,
+      profissao,
+      organizacao,
+      bio,
+      coordenadas,
+      aceiteTermos,
+      versaoTermos,
+    } = req.body;
 
     if (!nome || !email || !senha) {
       return res.status(400).json({ message: 'Nome, e-mail e senha são obrigatórios.' });
+    }
+
+    if (aceiteTermos !== true) {
+      return res.status(400).json({
+        message: 'É obrigatório aceitar os Termos de Uso e a Política de Privacidade (LGPD).',
+      });
     }
 
     if (tipo !== undefined && !TIPOS_PUBLICOS.includes(tipo)) {
@@ -51,6 +69,11 @@ export const register = async (req, res) => {
       organizacao: organizacao || '',
       bio: bio || '',
       coordenadas: coordenadas || undefined,
+      aceiteTermosEm: new Date(),
+      versaoTermos:
+        typeof versaoTermos === 'string' && versaoTermos.trim()
+          ? versaoTermos.trim()
+          : VERSAO_TERMOS_ATUAL,
     });
 
     await user.save();
@@ -63,8 +86,11 @@ export const register = async (req, res) => {
       user,
     });
   } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: 'Dados inválidos no cadastro.' });
+    }
     console.error('Erro no registro:', error);
-    res.status(500).json({ message: 'Erro ao cadastrar usuário', error: error.message });
+    res.status(500).json({ message: 'Erro interno ao cadastrar usuário.' });
   }
 };
 
@@ -147,5 +173,24 @@ export const updateMe = async (req, res) => {
   } catch (error) {
     console.error('Erro ao atualizar perfil:', error);
     return res.status(500).json({ message: 'Erro ao atualizar dados do perfil.', error: error.message });
+  }
+};
+
+export const deleteMe = async (req, res) => {
+  try {
+    const oportunidadesResult = await Oportunidade.deleteMany({ usuario_id: req.user._id });
+    const usuarioRemovido = await User.findByIdAndDelete(req.user._id);
+
+    if (!usuarioRemovido) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+
+    return res.status(200).json({
+      message: 'Conta e oportunidades associadas excluídas com sucesso conforme Art. 18 da LGPD.',
+      oportunidadesRemovidas: oportunidadesResult?.deletedCount ?? 0,
+    });
+  } catch (error) {
+    console.error('Erro ao excluir conta:', error);
+    return res.status(500).json({ message: 'Erro interno ao excluir conta.' });
   }
 };

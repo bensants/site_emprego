@@ -73,7 +73,7 @@ const UserSchema = new mongoose.Schema(
     bairro: { type: String, default: 'Centro', trim: true },
     categoria: { type: String, default: 'Obras, Reformas e Manutenção Residencial', trim: true },
     visivelNoCatalogo: { type: Boolean, default: true },
-    mediaAvaliacoes: { type: Number, default: 5.0 },
+    mediaAvaliacoes: { type: Number, default: null },
 
     // ==========================================
     // DADOS SENSÍVEIS (LGPD - PROTEGIDOS)
@@ -81,6 +81,20 @@ const UserSchema = new mongoose.Schema(
     cpfParticular: { type: String, default: '', select: false },
     enderecoParticular: { type: String, default: '', select: false },
     registroMEI: { type: String, default: '', select: false },
+
+    // ==========================================
+    // CONSENTIMENTO LGPD
+    // ==========================================
+    aceiteTermosEm: {
+      type: Date,
+      required: [true, 'O aceite dos termos é obrigatório'],
+    },
+    versaoTermos: {
+      type: String,
+      required: true,
+      default: '1.0',
+      trim: true,
+    },
 
     ativo: { type: Boolean, default: true, },
   },

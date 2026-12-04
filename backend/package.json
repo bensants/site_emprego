@@ -1,13 +1,14 @@
 {
   "name": "obidos-connect-backend",
   "version": "1.0.0",
-  "description": "Backend API para a plataforma Óbidos Connect - Conexão Profissional Regional",
+  "description": "Backend API para a plataforma Óbidos Conect - Conexão Profissional Regional",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node src/seed.js"
+    "seed": "node src/seed.js",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
   },
   "keywords": [
     "obidos",
@@ -20,6 +21,7 @@
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
@@ -27,6 +29,8 @@
     "mongoose": "^8.9.5"
   },
   "devDependencies": {
-    "nodemon": "^3.1.9"
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.3.2"
   }
 }

@@ -167,10 +167,16 @@ export default function BuscarProfissionais() {
                           {prestador.profissao || 'Prestador Autônomo'}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg text-amber-700 text-xs font-bold">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span>{prestador.mediaAvaliacoes?.toFixed(1) || '5.0'}</span>
-                      </div>
+                      {prestador.mediaAvaliacoes !== null && prestador.mediaAvaliacoes !== undefined ? (
+                        <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg text-amber-700 text-xs font-bold shrink-0">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          <span>{Number(prestador.mediaAvaliacoes).toFixed(1)}</span>
+                        </div>
+                      ) : (
+                        <div className="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg text-slate-500 text-[11px] font-medium shrink-0">
+                          Sem avaliações
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-2">

@@ -23,6 +23,7 @@ export default function Registro() {
     estado: 'PA',
   });
 
+  const [aceiteTermos, setAceiteTermos] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -46,6 +47,11 @@ export default function Registro() {
       return;
     }
 
+    if (!aceiteTermos) {
+      setError('Você precisa aceitar os Termos de Uso e a Política de Privacidade (LGPD) para criar sua conta.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -54,6 +60,8 @@ export default function Registro() {
       await register({
         ...formData,
         tipo: tipoApi,// 'prestador' ou 'contratante' (alinhado com o backend)
+        aceiteTermos: true,
+        versaoTermos: '1.0',
       });
       // Após o cadastro, se for prestador, redireciona para o perfil para ele preencher a vitrine
       navigate(tipo === 'prestador' ? '/perfil' : '/', { replace: true });
@@ -181,6 +189,25 @@ export default function Registro() {
                   onChange={handleChange}
                   className="rounded-xl h-11"
                 />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label htmlFor="aceiteTermos" className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    id="aceiteTermos"
+                    name="aceiteTermos"
+                    type="checkbox"
+                    required
+                    checked={aceiteTermos}
+                    onChange={(e) => setAceiteTermos(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span className="text-xs text-slate-600 leading-relaxed">
+                    Li e concordo com os{' '}
+                    <strong className="text-slate-800">Termos de Uso e Política de Privacidade (LGPD - Lei nº 13.709/2018)</strong>
+                    {' '}(versão 1.0), autorizando o tratamento dos meus dados cadastrais e a exibição pública das informações comerciais caso eu atue como prestador.
+                  </span>
+                </label>
               </div>
             </div>
 

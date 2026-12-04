@@ -1,0 +1,274 @@
+# ============================================================================
+# ROTEIRO DE TESTES DE CAIXA-PRETA - Óbidos Conect (API)
+# Executável no REST Client (VS Code) ou Thunder Client
+#
+# Pré-requisitos:
+#   1. Backend rodando em http://localhost:8443 (PORT=8443, JWT_SECRET definido, Mongo OK)
+#   2. Ajustar a porta caso rode fora do padrão .env.example / Docker
+# ============================================================================
+
+@baseUrl = http://localhost:8443/api
+
+### ==========================================================================
+### ITEM 3: CADASTRO E ACEITE DE TERMOS (LGPD)
+### ==========================================================================
+
+### CT-00a - Cadastro SEM aceite de termos -> 400 Bad Request
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nome": "Usuário Sem Aceite",
+  "email": "sem.aceite@obidos.com.br",
+  "senha": "senha123",
+  "tipo": "prestador",
+  "telefone": "93991234567"
+}
+
+### CT-00b - Cadastro com aceiteTermos: false -> 400 Bad Request
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nome": "Usuário Recusa Termos",
+  "email": "recusa@obidos.com.br",
+  "senha": "senha123",
+  "tipo": "prestador",
+  "telefone": "93991234567",
+  "aceiteTermos": false
+}
+
+### CT-00c - Cadastro de prestador COM aceiteTermos: true -> 201 Created
+# @name registerUser1
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nome": "Teste Prestador Um",
+  "email": "teste1@obidos.com.br",
+  "senha": "senha123",
+  "tipo": "prestador",
+  "telefone": "93991234567",
+  "endereco": "Rua Teste, 123",
+  "bairro": "Centro",
+  "cep": "68100000",
+  "cidade": "Óbidos",
+  "estado": "PA",
+  "profissao": "Eletricista",
+  "categoria": "Obras, Reformas e Manutenção Residencial",
+  "aceiteTermos": true,
+  "versaoTermos": "1.0"
+}
+
+### CT-00d - Cadastro com e-mail duplicado -> 409 Conflict
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nome": "Duplicado",
+  "email": "teste1@obidos.com.br",
+  "senha": "senha123",
+  "tipo": "prestador",
+  "aceiteTermos": true
+}
+
+### CT-00e - Cadastro de segundo usuário (para testes de ownership) -> 201 Created
+# @name registerUser2
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nome": "Outro Usuário",
+  "email": "outro@obidos.com.br",
+  "senha": "senha123",
+  "tipo": "empresa",
+  "telefone": "93990001122",
+  "aceiteTermos": true
+}
+
+### ==========================================================================
+### ITEM 2: AUTENTICAÇÃO E JWT (EXPIRAÇÃO 8H)
+### ==========================================================================
+
+### CT-01 - Login válido -> 200 OK (retorna token JWT com expiração configurada)
+# @name loginUser1
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "teste1@obidos.com.br",
+  "senha": "senha123"
+}
+
+### CT-01b - Login usuário 2 -> 200 OK
+# @name loginUser2
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "outro@obidos.com.br",
+  "senha": "senha123"
+}
+
+### CT-02 - Acesso autenticado sem Authorization -> 401 Unauthorized
+PUT {{baseUrl}}/auth/me
+Content-Type: application/json
+
+{
+  "bairro": "Centro"
+}
+
+### CT-02b - Acesso autenticado com token inválido -> 401 Unauthorized
+GET {{baseUrl}}/auth/me
+Authorization: Bearer token.invalido.aqui
+
+### CT-03 - Login com e-mail incorreto -> 401 Unauthorized
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "errado@obidos.com.br",
+  "senha": "senha123"
+}
+
+### ==========================================================================
+### ITEM 6 & 7: PRESTADORES (PAGINAÇÃO, SANITIZAÇÃO E SEM NOTA FICTÍCIA)
+### ==========================================================================
+
+### CT-04 - Buscar prestador por ID inválido -> 400 Bad Request
+GET {{baseUrl}}/prestadores/id-invalido
+
+### CT-04b - Buscar prestador por ID inexistente -> 404 Not Found
+GET {{baseUrl}}/prestadores/64b079bc54fe7ee8a8a2da61
+
+### CT-05 - Visibilidade LGPD no catálogo
+# Passo 1: Listar prestadores paginados (headers X-Total-Count, X-Total-Pages, X-Page) -> 200 OK
+GET {{baseUrl}}/prestadores?categoria=Obras&page=1&limit=20
+
+### Passo 2: Busca com caracteres especiais de regex (proteção ReDoS via escapeRegex) -> 200 OK
+GET {{baseUrl}}/prestadores?busca=eletr(.*)+?^$&bairro=Centro[1]&page=1&limit=10
+
+### Passo 3: Desativar visibilidade no catálogo -> 200 OK
+PUT {{baseUrl}}/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+Content-Type: application/json
+
+{
+  "visivelNoCatalogo": false
+}
+
+### Passo 4: Confirmar que prestador oculto não aparece na busca -> 200 OK
+GET {{baseUrl}}/prestadores?categoria=Obras
+
+### Passo 5: Reativar visibilidade no catálogo -> 200 OK
+PUT {{baseUrl}}/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+Content-Type: application/json
+
+{
+  "visivelNoCatalogo": true
+}
+
+### ==========================================================================
+### ITEM 1: OPORTUNIDADES (AUTENTICAÇÃO E CHECAGEM DE DONO)
+### ==========================================================================
+
+### CT-06 - Listar oportunidades (público) -> 200 OK
+GET {{baseUrl}}/oportunidades?categoria=Obras%2C+Reformas+e+Manuten%C3%A7%C3%A3o+Residencial
+
+### CT-07 - Criar oportunidade SEM token -> 401 Unauthorized
+POST {{baseUrl}}/oportunidades
+Content-Type: application/json
+
+{
+  "titulo": "Sem autenticacao",
+  "descricao": "Deve falhar com 401"
+}
+
+### CT-08 - Criar oportunidade COM token e dados inválidos (sem título) -> 400 Bad Request
+POST {{baseUrl}}/oportunidades
+Content-Type: application/json
+Authorization: Bearer {{loginUser1.response.body.token}}
+
+{
+  "descricao": "Faltando campo titulo obrigatório"
+}
+
+### CT-09 - Criar oportunidade COM token válido -> 201 Created
+# @name createOportunidade
+POST {{baseUrl}}/oportunidades
+Content-Type: application/json
+Authorization: Bearer {{loginUser1.response.body.token}}
+
+{
+  "titulo": "Teste publicar oportunidade",
+  "descricao": "descricao teste",
+  "categoria": "Obras, Reformas e Manutenção Residencial",
+  "bairro": "Centro",
+  "orcamentoPrevisto": 250,
+  "localizacao": "Bairro Centro, Óbidos/PA",
+  "tipo": "servico",
+  "status": "aberta",
+  "contatoPreferencial": "93991234567"
+}
+
+### CT-10 - Editar oportunidade pelo autor -> 200 OK
+PUT {{baseUrl}}/oportunidades/{{createOportunidade.response.body._id}}
+Content-Type: application/json
+Authorization: Bearer {{loginUser1.response.body.token}}
+
+{
+  "descricao": "descricao atualizada"
+}
+
+### CT-11 - Editar oportunidade por OUTRO usuário -> 403 Forbidden
+PUT {{baseUrl}}/oportunidades/{{createOportunidade.response.body._id}}
+Content-Type: application/json
+Authorization: Bearer {{loginUser2.response.body.token}}
+
+{
+  "descricao": "sem autorizacao"
+}
+
+### CT-12 - Editar oportunidade SEM token -> 401 Unauthorized
+PUT {{baseUrl}}/oportunidades/{{createOportunidade.response.body._id}}
+Content-Type: application/json
+
+{
+  "descricao": "sem token"
+}
+
+### CT-13 - Excluir oportunidade SEM token -> 401 Unauthorized
+DELETE {{baseUrl}}/oportunidades/{{createOportunidade.response.body._id}}
+
+### CT-14 - Excluir oportunidade por OUTRO usuário -> 403 Forbidden
+DELETE {{baseUrl}}/oportunidades/{{createOportunidade.response.body._id}}
+Authorization: Bearer {{loginUser2.response.body.token}}
+
+### CT-15 - Excluir oportunidade pelo autor -> 200 OK
+DELETE {{baseUrl}}/oportunidades/{{createOportunidade.response.body._id}}
+Authorization: Bearer {{loginUser1.response.body.token}}
+
+### ==========================================================================
+### ITEM 4: EXCLUSÃO DE CONTA (LGPD ART. 18)
+### ==========================================================================
+
+### CT-16a - Excluir própria conta SEM token -> 401 Unauthorized
+DELETE {{baseUrl}}/auth/me
+
+### CT-16b - Excluir própria conta COM token (exclusão física + oportunidades em cascata) -> 200 OK
+DELETE {{baseUrl}}/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+
+### CT-17 - Login após exclusão física da conta -> 401 Unauthorized
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "teste1@obidos.com.br",
+  "senha": "senha123"
+}
+
+### CT-18 - Limpeza do segundo usuário de teste -> 200 OK
+DELETE {{baseUrl}}/auth/me
+Authorization: Bearer {{loginUser2.response.body.token}}

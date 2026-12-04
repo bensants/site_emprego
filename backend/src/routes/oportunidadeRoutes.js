@@ -6,14 +6,14 @@ import {
   update,
   remove,
 } from '../controllers/oportunidadeController.js';
-import { optionalAuth } from '../middlewares/authMiddleware.js';
+import { requireAuth } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 
 router.get('/', getAll);
 router.get('/:id', getById);
-router.post('/', optionalAuth, create);
-router.put('/:id', optionalAuth, update);
-router.delete('/:id', optionalAuth, remove);
+router.post('/', requireAuth, create);
+router.put('/:id', requireAuth, update);
+router.delete('/:id', requireAuth, remove);
 
 export default router;

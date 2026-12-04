@@ -1,6 +1,6 @@
 # 🏛️ Óbidos Conect — Plataforma de divulgação e busca de Serviços para MEIs e Autônomos
 
-> **Óbidos/PA (2026)** — Solução computacional para conectar Microempreendedores Individuais (MEIs) e prestadores autônomos à demanda local por serviços no município de Óbidos/PA. Desenvolvida com arquitetura desacoplada, abordagem *Mobile-First*, negociação direta via WhatsApp e estrita conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD – Lei nº 13.709/2018)[cite: 1, 2].
+> **Óbidos/PA (2026)** — Solução computacional para conectar Microempreendedores Individuais (MEIs) e prestadores  autônomos à demanda local por serviços no município de Óbidos/PA. Desenvolvida com arquitetura desacoplada, abordagem *Mobile-First*, negociação direta via WhatsApp e estrita conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD – Lei nº 13.709/2018)[cite: 1, 2].
 >
 >
 
@@ -36,10 +36,10 @@
 * **Node.js 20** em modo ESM (`"type": "module"`) (porta do host: `8443` / interna: `5000`)
 
 
-* **Express** com CORS configurado e rota de verificação de integridade `/api/health`
+* **Express** com compressão HTTP (`compression`), CORS por whitelist (`CLIENT_ORIGIN`) e rota de verificação de integridade `/api/health`
 
 
-* **Autenticação JWT** (`jsonwebtoken`) associada a *hashing* criptográfico com **bcryptjs**[cite: 1, 2]
+* **Autenticação JWT** (`jsonwebtoken`, expiração padrão de `8h` configurável via `JWT_EXPIRES_IN`) associada a *hashing* criptográfico com **bcryptjs**[cite: 1, 2]
 * **Mongoose 8** com esquemas modelados sob os princípios de *Privacy by Design* e minimização cadastral[cite: 1, 2]
 * **MongoDB 7** (executado em contêiner Docker isolado na porta `27017`)
 
@@ -71,19 +71,23 @@ site_emprego/
 │   ├── .env.example               # Modelo de variáveis de ambiente do backend
 │   ├── package.json               # Dependências da API (ES Modules)
 │   └── src/
+│       ├── config/
+│       │   └── jwt.js                     # Leitura e validação obrigatória de JWT_SECRET e JWT_EXPIRES_IN
 │       ├── controllers/
-│       │   ├── authController.js          # Registro, login e atualização de perfil
-│       │   └── oportunidadeController.js  # CRUD do mural de demandas e bicos
+│       │   ├── authController.js          # Registro (com aceite LGPD), login, atualização e exclusão de conta
+│       │   ├── oportunidadeController.js  # CRUD do mural de demandas e bicos (com checagem de autoria)
+│       │   └── prestadorController.js     # Listagem paginada e consulta pública de prestadores
 │       ├── middlewares/
 │       │   └── authMiddleware.js          # Validação de token JWT e proteção de rotas
 │       ├── models/
 │       │   ├── Oportunidade.js            # Esquema de solicitações de serviços
-│       │   └── User.js                    # Esquema de usuários com segregação LGPD
+│       │   └── User.js                    # Esquema de usuários com segregação e consentimento LGPD
 │       ├── routes/
 │       │   ├── authRoutes.js              # Rotas /api/auth
-│       │   └── oportunidadeRoutes.js      # Rotas /api/oportunidades
+│       │   ├── oportunidadeRoutes.js      # Rotas /api/oportunidades
+│       │   └── prestadorRoutes.js         # Rotas /api/prestadores
 │       ├── seed.js                # População inicial com prestadores reais de Óbidos
-│       ├── server.js              # Servidor Express, conexão Mongo e rota pública /api/prestadores
+│       ├── server.js              # Servidor Express, compressão, CORS e conexão Mongo
 │       └── utils/
 │           └── sanitize.js        # Sanitização de expressões regulares contra ReDoS
 │
@@ -121,7 +125,7 @@ site_emprego/
 
 ---
 
-## 🛠️ Passo a Passo para Execução
+## 🛠️ Passo a Passo para Execução 🛠️
 
 ### Execução via Docker Compose (Ambiente Homologado)
 
@@ -182,8 +186,19 @@ cd backend
 npm install
 npm run seed     # Alimenta o MongoDB local
 npm run dev      # Inicia na porta configurada (padrão 5000 ou 8443)
+npm test         # Executa os testes automatizados (Jest + Supertest)
 
 ```
+
+#### Variáveis de Ambiente do Backend (`backend/.env`)
+
+Consulte [`backend/.env.example`](backend/.env.example):
+
+* `PORT`: Porta HTTP do servidor Express (padrão `5000`; `8443` no `.env.example` / Docker).
+* `CLIENT_ORIGIN`: Lista de origens permitidas no CORS separadas por vírgula (ex.: `http://localhost:5173,http://localhost:3000`).
+* `JWT_SECRET`: **Obrigatória** — o servidor falha na inicialização se não estiver definida.
+* `JWT_EXPIRES_IN`: Tempo de expiração do token JWT (padrão `8h`).
+* `MONGODB_URI`: String de conexão do MongoDB.
 
 
 
@@ -222,11 +237,13 @@ A base inicial já vem populada com trabalhadores autônomos e contratantes repr
 | Módulo | Método | Rota | Descrição | Acesso |
 | --- | --- | --- | --- | --- |
 | **Status** | `GET` | `/api/health` | Diagnóstico de integridade do servidor e do MongoDB | Público |
-| **Vitrine MEI** | `GET` | `/api/prestadores` | Lista prestadores ativos (suporta `?categoria=`, `?bairro=`, `?busca=`) | Público (Minimizado LGPD) |
-| **Autenticação** | `POST` | `/api/auth/register` | Cadastro de novo usuário (Prestador MEI ou Contratante) | Público |
-|  | `POST` | `/api/auth/login` | Login com e-mail e senha (emite token JWT) | Público |
+| **Vitrine MEI** | `GET` | `/api/prestadores` | Lista prestadores ativos paginados (`?categoria=`, `?bairro=`, `?busca=`, `?page=`, `?limit=` até 50; headers `X-Total-Count`, `X-Total-Pages`, `X-Page`) | Público (Minimizado LGPD) |
+|  | `GET` | `/api/prestadores/:id` | Retorna dados públicos de um prestador específico | Público (Minimizado LGPD) |
+| **Autenticação** | `POST` | `/api/auth/register` | Cadastro de novo usuário (exige `aceiteTermos: true`, grava `aceiteTermosEm` e `versaoTermos`) | Público |
+|  | `POST` | `/api/auth/login` | Login com e-mail e senha (emite token JWT com expiração padrão `8h`) | Público |
 |  | `GET` | `/api/auth/me` | Retorna o perfil completo do usuário autenticado | Autenticado (Bearer JWT) |
 |  | `PUT` | `/api/auth/me` | Atualiza dados comerciais e interruptor de visibilidade | Autenticado (Bearer JWT) |
+|  | `DELETE` | `/api/auth/me` | Exclui fisicamente a conta e suas oportunidades em cascata (Art. 18 da LGPD) | Autenticado (Bearer JWT) |
 | **Demandas** | `GET` | `/api/oportunidades` | Lista solicitações de serviços abertas em Óbidos | Público |
 |  | `POST` | `/api/oportunidades` | Publica nova solicitação de serviço/orçamento | Autenticado (Bearer JWT) |
 |  | `PUT` | `/api/oportunidades/:id` | Edita solicitação de serviço existente | Autenticado (Autor) |

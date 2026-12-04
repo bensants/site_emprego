@@ -1,15 +1,13 @@
 // backend/src/seed.js
+import 'dotenv/config';
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
 import User from './models/User.js';
-
-dotenv.config();
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/obidos-connect';
 
 async function seedDatabase() {
   try {
-    await mongoose.conect(MONGODB_URI);
+    await mongoose.connect(MONGODB_URI);
     console.log('🍃Banco do seed:', mongoose.connection.host, mongoose.connection.name);
     console.log('🔄 Conectado ao MongoDB para execução do Seed...');
 
@@ -17,6 +15,7 @@ async function seedDatabase() {
     console.log('🧹 Base antiga limpa.');
 
     const senhaHash = '123456'; // o hash é feito pelo pre('save') do model
+    const agora = new Date();
 
     await User.create([
       {
@@ -34,6 +33,8 @@ async function seedDatabase() {
         bio: 'Eletricista predial com mais de 10 anos de experiência. Troca de quadros, instalações residenciais e conserto de chuveiros.',
         visivelNoCatalogo: true,
         mediaAvaliacoes: 4.9,
+        aceiteTermosEm: agora,
+        versaoTermos: '1.0',
       },
       {
         nome: 'Maria Raimunda Santos',
@@ -50,6 +51,8 @@ async function seedDatabase() {
         bio: 'Manutenção preventiva e corretiva, higienização e instalação de ar split e refrigeradores.',
         visivelNoCatalogo: true,
         mediaAvaliacoes: 5.0,
+        aceiteTermosEm: agora,
+        versaoTermos: '1.0',
       },
       {
         nome: 'Sebastião Freire',
@@ -66,6 +69,8 @@ async function seedDatabase() {
         bio: 'Fretes urbanos rápidos em Óbidos e pequenas mudanças com picape e carretinha.',
         visivelNoCatalogo: true,
         mediaAvaliacoes: 4.7,
+        aceiteTermosEm: agora,
+        versaoTermos: '1.0',
       },
       {
         nome: 'Carlos Eduardo Mendes',
@@ -76,6 +81,8 @@ async function seedDatabase() {
         cidade: 'Óbidos',
         estado: 'PA',
         bairro: 'Fátima',
+        aceiteTermosEm: agora,
+        versaoTermos: '1.0',
       },
     ]);
 
