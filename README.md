@@ -55,7 +55,7 @@
 * **Nginx Alpine** (servidor web de produção com compressão Gzip, cache de ativos estáticos e fallback SPA)
 
 
-* **Controle de Portas**: Configurado para operar sem conflitos (Frontend: `3000`, Backend: `8443`, Mongo: `27017`)
+* **Controle de Portas**: Configurado para operar sem conflitos (Frontend: `3000`, Backend: `5000`, Mongo: `27017`)
 
 
 
@@ -230,7 +230,7 @@ A base inicial já vem populada com trabalhadores autônomos e contratantes repr
 
 ---
 
-## 📡 Endpoints da API REST (`http://localhost:8443/api`)
+## 📡 Endpoints da API REST (`http://localhost:5000/api`)
 
 
 
