@@ -48,6 +48,7 @@ export const authApi = {
   register: (data) => api.post('/auth/register', data).then((res) => res.data),
   getMe: () => api.get('/auth/me').then((res) => res.data),
   updateMe: (data) => api.put('/auth/me', data).then((res) => res.data),
+  deleteMe: () => api.delete('/auth/me').then((res) => res.data),
 };
 
 // Endpoints de Usuários e Geolocalização (Descontinuado na V1.5 em favor da Vitrine de Prestadores /prestadores)

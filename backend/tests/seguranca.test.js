@@ -329,18 +329,25 @@ describe('Itens 1, 2 e 3 - Segurança, JWT e LGPD', () => {
     });
 
     test('Item 8: CORS bloqueia origem fora da whitelist e expõe headers de paginação para origem permitida', async () => {
+      mockUserCountDocuments.mockResolvedValue(0);
+      mockLean.mockResolvedValue([]);
+
       const resBloqueada = await request(app)
-        .get('/api/health')
+        .get('/api/prestadores')
         .set('Origin', 'https://origem-nao-autorizada.exemplo');
       expect(resBloqueada.status).toBe(403);
       expect(resBloqueada.headers['access-control-allow-origin']).toBeUndefined();
 
       const resPermitida = await request(app)
-        .get('/api/health')
+        .get('/api/prestadores')
         .set('Origin', 'http://localhost:5173');
       expect(resPermitida.status).toBe(200);
       expect(resPermitida.headers['access-control-allow-origin']).toBe('http://localhost:5173');
       expect(resPermitida.headers['access-control-expose-headers']).toContain('X-Total-Count');
+
+      const resHealthSemDb = await request(app).get('/api/health');
+      expect(resHealthSemDb.status).toBe(503);
+      expect(resHealthSemDb.body.database).toBe('desconectado');
     });
 
     test('Item 9: Compressão gzip aplicada em respostas elegíveis com Accept-Encoding: gzip', async () => {

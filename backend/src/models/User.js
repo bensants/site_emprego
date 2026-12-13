@@ -104,15 +104,10 @@ const UserSchema = new mongoose.Schema(
 );
 
 // Hash de senha antes de salvar
-UserSchema.pre('save', async function (next) {
-  if (!this.isModified('senha')) return next();
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.senha = await bcrypt.hash(this.senha, salt);
-    next();
-  } catch (err) {
-    next(err);
-  }
+UserSchema.pre('save', async function () {
+  if (!this.isModified('senha')) return;
+  const salt = await bcrypt.genSalt(10);
+  this.senha = await bcrypt.hash(this.senha, salt);
 });
 
 // Método para verificar senha

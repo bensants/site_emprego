@@ -159,7 +159,7 @@ export default function Login() {
         </Card>
 
         {/* Rodapé LGPD discreto */}
-        <p className="text-center text-[11px] text-white/70 mt-4 drop-shadow">
+        <p className="text-center text-[11px] text-slate-500 mt-4">
           Óbidos Conect © 2026 · Protegido e em conformidade com a LGPD
         </p>
       </div>

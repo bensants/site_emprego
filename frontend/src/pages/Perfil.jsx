@@ -1,5 +1,6 @@
 // frontend/src/pages/Perfil.jsx
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   User,
   Phone,
@@ -12,13 +13,22 @@ import {
   EyeOff,
   Store,
   AlertCircle,
-  FileText
+  FileText,
+  Trash2
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/api/api';
 
@@ -45,7 +55,8 @@ const BAIRROS_OBIDOS = [
 ];
 
 export default function Perfil() {
-  const { user, updateUser } = useAuth();
+  const navigate = useNavigate();
+  const { user, updateUser, logout } = useAuth();
 
   const [formData, setFormData] = useState({
     nome: '',
@@ -61,6 +72,9 @@ export default function Perfil() {
   const [salvando, setSalvando] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState(false);
   const [erro, setErro] = useState('');
+  const [modalExcluirAberto, setModalExcluirAberto] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState('');
 
   // Sincroniza os dados do usuário autenticado no formulário
   useEffect(() => {
@@ -108,6 +122,22 @@ export default function Perfil() {
       setErro(err?.response?.data?.message || 'Falha ao salvar as alterações. Tente novamente.');
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const handleExcluirConta = async () => {
+    setExcluindo(true);
+    setErroExclusao('');
+    try {
+      await authApi.deleteMe();
+      setModalExcluirAberto(false);
+      logout();
+      navigate('/', { replace: true });
+    } catch (err) {
+      console.error('Erro ao excluir conta:', err);
+      setErroExclusao(err?.response?.data?.message || 'Não foi possível excluir a conta. Tente novamente.');
+    } finally {
+      setExcluindo(false);
     }
   };
 
@@ -344,6 +374,77 @@ export default function Perfil() {
           </CardFooter>
         </Card>
       </form>
+
+      {/* BLOCO 4: EXCLUSÃO DEFINITIVA DE CONTA (ART. 18 LGPD) */}
+      <Card className="border-red-200 bg-red-50/40 rounded-2xl overflow-hidden shadow-sm">
+        <CardHeader className="pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <CardTitle className="text-base sm:text-lg text-red-900 font-bold flex items-center gap-2">
+                <Trash2 className="w-5 h-5 text-red-600" />
+                Excluir Conta e Dados Pessoais (Art. 18 da LGPD)
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm text-red-800/80">
+                Remove permanentemente seu cadastro do catálogo e todas as demandas publicadas por você. Essa ação não pode ser desfeita.
+              </CardDescription>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setErroExclusao('');
+                setModalExcluirAberto(true);
+              }}
+              className="border-red-300 text-red-700 hover:bg-red-100 rounded-xl gap-2 text-xs sm:text-sm shrink-0"
+            >
+              <Trash2 className="w-4 h-4" />
+              Excluir Minha Conta
+            </Button>
+          </div>
+        </CardHeader>
+      </Card>
+
+      <Dialog open={modalExcluirAberto} onOpenChange={setModalExcluirAberto}>
+        <DialogContent className="sm:max-w-md rounded-2xl bg-white p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-red-700 flex items-center gap-2">
+              <AlertCircle className="w-5 h-5" />
+              Confirmar exclusão da conta
+            </DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm text-slate-600">
+              Tem certeza de que deseja excluir definitivamente sua conta e todas as oportunidades associadas? Esta operação é irreversível conforme o Art. 18 da LGPD.
+            </DialogDescription>
+          </DialogHeader>
+
+          {erroExclusao && (
+            <div className="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{erroExclusao}</span>
+            </div>
+          )}
+
+          <DialogFooter className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={excluindo}
+              onClick={() => setModalExcluirAberto(false)}
+              className="w-full sm:w-auto rounded-xl text-xs sm:text-sm"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={excluindo}
+              onClick={handleExcluirConta}
+              className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm shadow-sm"
+            >
+              {excluindo ? 'Excluindo...' : 'Sim, excluir definitivamente'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

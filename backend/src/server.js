@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import compression from 'compression';
 import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import mongoose from 'mongoose';
 
 import { getJwtSecret } from './config/jwt.js';
@@ -16,6 +18,12 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://mongo:27017/obidos-connect';
+
+// Confia no primeiro proxy reverso (Render / Nginx) para leitura correta de IP no rate limit
+app.set('trust proxy', 1);
+
+// Cabeçalhos de segurança HTTP
+app.use(helmet());
 
 // Configuração de CORS com whitelist estrita via variável de ambiente
 const allowedOrigins = CLIENT_ORIGIN.split(',')
@@ -39,16 +47,31 @@ app.use(
 app.use(compression());
 app.use(express.json());
 
+// Rate limiting para rotas críticas de autenticação
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: { message: 'Muitas tentativas de autenticação. Tente novamente em alguns minutos.' },
+});
+
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+
 // ==========================================
 // HEALTHCHECK NATIVO (DOCKER / KUBERNETES)
 // ==========================================
 app.get(['/api/health', '/health'], (req, res) => {
   const isDbConnected = mongoose.connection.readyState === 1;
-  res.status(200).json({
-    status: 'ok',
+  const statusCode = isDbConnected ? 200 : 503;
+
+  res.status(statusCode).json({
+    status: isDbConnected ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    database: isDbConnected ? 'conectado' : 'conectando'
+    database: isDbConnected ? 'conectado' : 'desconectado',
   });
 });
 
@@ -59,11 +82,16 @@ app.use('/api/auth', authRoutes);
 app.use('/api/prestadores', prestadorRoutes);
 app.use('/api/oportunidades', oportunidadeRoutes);
 
+app.use((req, res) => {
+  return res.status(404).json({ message: 'Rota não encontrada.' });
+});
+
 app.use((err, req, res, next) => {
   if (err?.message === 'CORS_ORIGIN_NOT_ALLOWED') {
     return res.status(403).json({ message: 'Origem não permitida pela política de CORS.' });
   }
-  return next(err);
+  console.error('Erro não tratado:', err);
+  return res.status(500).json({ message: 'Erro interno do servidor.' });
 });
 
 // ==========================================

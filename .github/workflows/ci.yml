@@ -24,9 +24,10 @@ jobs:
         run: npm ci --prefix backend
 
       - name: Verify Backend JavaScript Syntax
-        run: |
-          node --check backend/src/server.js
-          node --check backend/src/seed.js
+        run: find backend/src -name '*.js' -exec node --check {} +
+
+      - name: Run Backend Tests
+        run: npm test --prefix backend
 
   frontend-build:
     name: Frontend Build & Typecheck

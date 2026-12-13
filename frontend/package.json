@@ -1,5 +1,5 @@
 {
-  "name": "obidos-connect-frontend",
+  "name": "obidos-conect-frontend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -15,7 +15,7 @@
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.7",
     "sonner": "^2.0.8",
     "tailwind-merge": "^2.5.5"
   },

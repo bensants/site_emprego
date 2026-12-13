@@ -38,6 +38,10 @@ export const register = async (req, res) => {
       return res.status(400).json({ message: 'Nome, e-mail e senha são obrigatórios.' });
     }
 
+    if (typeof nome !== 'string' || typeof email !== 'string' || typeof senha !== 'string') {
+      return res.status(400).json({ message: 'Nome, e-mail e senha devem ser texto válido.' });
+    }
+
     if (aceiteTermos !== true) {
       return res.status(400).json({
         message: 'É obrigatório aceitar os Termos de Uso e a Política de Privacidade (LGPD).',
@@ -102,6 +106,10 @@ export const login = async (req, res) => {
       return res.status(400).json({ message: 'Informe o e-mail e a senha.' });
     }
 
+    if (typeof email !== 'string' || typeof senha !== 'string') {
+      return res.status(400).json({ message: 'E-mail e senha devem ser texto válido.' });
+    }
+
     const emailNormalizado = email.toLowerCase().trim();
     const user = await User.findOne({ email: emailNormalizado });
 
@@ -127,7 +135,7 @@ export const login = async (req, res) => {
     });
   } catch (error) {
     console.error('Erro no login:', error);
-    res.status(500).json({ message: 'Erro ao autenticar usuário', error: error.message });
+    res.status(500).json({ message: 'Erro interno ao autenticar usuário.' });
   }
 };
 
@@ -135,7 +143,8 @@ export const getMe = async (req, res) => {
   try {
     res.json(req.user);
   } catch (error) {
-    res.status(500).json({ message: 'Erro ao obter dados do usuário', error: error.message });
+    console.error('Erro ao obter dados do usuário:', error);
+    res.status(500).json({ message: 'Erro interno ao obter dados do usuário.' });
   }
 };
 
@@ -156,6 +165,13 @@ export const updateMe = async (req, res) => {
     const atualizacoes = {};
     for (const campo of camposPermitidos) {
       if (req.body[campo] !== undefined) {
+        if (campo === 'visivelNoCatalogo') {
+          if (typeof req.body[campo] !== 'boolean') {
+            return res.status(400).json({ message: 'visivelNoCatalogo deve ser booleano.' });
+          }
+        } else if (typeof req.body[campo] !== 'string') {
+          return res.status(400).json({ message: `O campo ${campo} deve ser texto válido.` });
+        }
         atualizacoes[campo] = req.body[campo];
       }
     }
@@ -171,8 +187,11 @@ export const updateMe = async (req, res) => {
       user: usuarioAtualizado,
     });
   } catch (error) {
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ message: 'Dados inválidos ao atualizar perfil.' });
+    }
     console.error('Erro ao atualizar perfil:', error);
-    return res.status(500).json({ message: 'Erro ao atualizar dados do perfil.', error: error.message });
+    return res.status(500).json({ message: 'Erro interno ao atualizar dados do perfil.' });
   }
 };
 
