@@ -1,6 +1,6 @@
 // frontend/src/pages/Perfil.jsx
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   User,
   Phone,
@@ -14,7 +14,8 @@ import {
   Store,
   AlertCircle,
   FileText,
-  Trash2
+  Trash2,
+  Receipt
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ import {
 } from '@/components/ui/dialog';
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/api/api';
+import { OPCOES_REGIME_TRIBUTARIO, formatarCnpj, limparCnpj } from '@/config/nfse';
 
 // Taxonomia de Categorias oficiais de Óbidos/PA
 const CATEGORIAS_OFICIAIS = [
@@ -67,6 +69,8 @@ export default function Perfil() {
     bairro: 'Centro',
     bio: '',
     visivelNoCatalogo: true,
+    regimeTributario: '',
+    cnpj: '',
   });
 
   const [salvando, setSalvando] = useState(false);
@@ -88,13 +92,25 @@ export default function Perfil() {
         bairro: user.bairro || 'Centro',
         bio: user.bio || '',
         visivelNoCatalogo: user.visivelNoCatalogo !== undefined ? user.visivelNoCatalogo : true,
+        regimeTributario: user.regimeTributario || '',
+        cnpj: formatarCnpj(user.cnpj || ''),
       });
     }
   }, [user]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === 'cnpj') {
+      setFormData((prev) => ({ ...prev, cnpj: formatarCnpj(value) }));
+    } else if (name === 'regimeTributario') {
+      setFormData((prev) => ({
+        ...prev,
+        regimeTributario: value,
+        cnpj: value === 'SEM_CNPJ' ? '' : prev.cnpj,
+      }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
     setMensagemSucesso(false);
     setErro('');
   };
@@ -111,7 +127,11 @@ export default function Perfil() {
     setMensagemSucesso(false);
 
     try {
-      const response = await authApi.updateMe(formData);
+      const payload = {
+        ...formData,
+        cnpj: formData.regimeTributario === 'SEM_CNPJ' ? '' : limparCnpj(formData.cnpj),
+      };
+      const response = await authApi.updateMe(payload);
       if (response?.user) {
         updateUser(response.user);
       }
@@ -333,6 +353,73 @@ export default function Perfil() {
                 placeholder="Descreva sua experiência, tipos de reparos realizados, ferramentas que possui e facilidades de atendimento..."
                 className="rounded-xl border-slate-200 text-xs sm:text-sm"
               />
+            </div>
+
+            {/* Dados Fiscais Privados (NFS-e) */}
+            <div className="pt-4 border-t border-slate-100 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <Receipt className="w-4 h-4 text-emerald-600" />
+                    Dados Fiscais (Orientação de NFS-e)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Uso exclusivo para orientar onde emitir suas notas fiscais. Nunca exibido ao público.
+                  </p>
+                </div>
+                <Link
+                  to="/perfil/nota-fiscal"
+                  className="inline-flex items-center justify-center h-10 w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 text-sm font-medium px-6 shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 active:scale-[0.98]"
+                >
+                  <Receipt className="w-4 h-4" />
+                  Nota fiscal (NFS-e)
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="regimeTributario"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Regime Tributário
+                  </label>
+                  <select
+                    id="regimeTributario"
+                    name="regimeTributario"
+                    value={formData.regimeTributario}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800"
+                  >
+                    {OPCOES_REGIME_TRIBUTARIO.map((op) => (
+                      <option key={op.value || 'vazio'} value={op.value}>
+                        {op.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="cnpj"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    CNPJ (somente para uso próprio)
+                  </label>
+                  <Input
+                    id="cnpj"
+                    type="text"
+                    name="cnpj"
+                    inputMode="numeric"
+                    maxLength={18}
+                    value={formData.cnpj}
+                    onChange={handleChange}
+                    disabled={formData.regimeTributario === 'SEM_CNPJ'}
+                    placeholder="00.000.000/0000-00"
+                    className="rounded-xl border-slate-200 disabled:bg-slate-100"
+                  />
+                </div>
+              </div>
             </div>
           </CardContent>
 

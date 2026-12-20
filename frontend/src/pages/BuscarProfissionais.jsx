@@ -1,7 +1,7 @@
 // frontend/src/pages/BuscarProfissionais.jsx
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   MapPin,
@@ -10,10 +10,11 @@ import {
   Briefcase,
   SlidersHorizontal,
   CheckCircle2,
-  AlertCircle,
-  Phone
+  AlertCircle
 } from 'lucide-react';
 import { prestadoresApi } from '@/api/api';
+import { useAuth } from '@/context/AuthContext';
+import AvaliarPrestadorDialog from '@/components/AvaliarPrestadorDialog';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -30,12 +31,17 @@ const CATEGORIAS = [
 ];
 
 export default function BuscarProfissionais() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
   const [busca, setBusca] = useState('');
   const [categoriaAtiva, setCategoriaAtiva] = useState('Todas');
   const [bairroFiltro, setBairroFiltro] = useState('');
+  const [prestadorParaAvaliar, setPrestadorParaAvaliar] = useState(null);
+  const [avisoAvaliacao, setAvisoAvaliacao] = useState('');
+  const inputBuscaRef = useRef(null);
 
   // Consulta assíncrona consumindo o endpoint /api/prestadores
-  const { data: prestadores = [], isLoading, isError } = useQuery({
+  const { data: prestadores = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['prestadores', { busca, categoria: categoriaAtiva, bairro: bairroFiltro }],
     queryFn: () =>
       prestadoresApi.getAll({
@@ -44,6 +50,26 @@ export default function BuscarProfissionais() {
         bairro: bairroFiltro || undefined,
       }),
   });
+
+  const handleBuscar = () => {
+    if (!busca.trim() && !bairroFiltro.trim()) {
+      inputBuscaRef.current?.focus();
+    }
+    refetch();
+  };
+
+  const handleAbrirAvaliacao = (prestador) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    setPrestadorParaAvaliar(prestador);
+  };
+
+  const handleAvaliado = (mensagem) => {
+    setAvisoAvaliacao(mensagem);
+    setTimeout(() => setAvisoAvaliacao(''), 4000);
+  };
 
   // Função utilitária para acionamento direto via WhatsApp
   const handleChamarWhatsApp = (telefone, nomeProfissional, nomeComercial) => {
@@ -60,18 +86,31 @@ export default function BuscarProfissionais() {
     <div className="space-y-6 pb-12 max-w-6xl mx-auto px-2 sm:px-4">
       {/* Cabeçalho Operacional */}
       <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-6 sm:p-8 shadow-sm">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          Vitrine de Profissionais e Serviços em Óbidos
-        </h1>
-        <p className="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl">
-          Contrate pedreiros, eletricistas, mecânicos, fretes e autônomos locais sem intermediários ou taxas.
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Vitrine de Profissionais e Serviços em Óbidos
+            </h1>
+            <p className="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl">
+              Contrate pedreiros, eletricistas, mecânicos, fretes e autônomos locais sem intermediários ou taxas.
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={handleBuscar}
+            className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl gap-2 font-semibold shadow-sm h-11 px-5 whitespace-nowrap self-start sm:self-auto"
+          >
+            <Search className="w-5 h-5" />
+            Buscar Profissionais
+          </Button>
+        </div>
 
         {/* Barra de Pesquisa */}
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
             <Input
+              ref={inputBuscaRef}
               type="text"
               placeholder="Pesquisar por nome, serviço ou palavra-chave..."
               value={busca}
@@ -117,6 +156,14 @@ export default function BuscarProfissionais() {
           })}
         </div>
       </div>
+
+      {/* Confirmação de avaliação enviada */}
+      {avisoAvaliacao && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5 text-emerald-800 text-sm">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+          <span>{avisoAvaliacao}</span>
+        </div>
+      )}
 
       {/* Indicadores de Estado da Consulta */}
       {isLoading && (
@@ -171,6 +218,11 @@ export default function BuscarProfissionais() {
                         <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg text-amber-700 text-xs font-bold shrink-0">
                           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                           <span>{Number(prestador.mediaAvaliacoes).toFixed(1)}</span>
+                          {prestador.totalAvaliacoes > 0 && (
+                            <span className="font-normal text-amber-600">
+                              ({prestador.totalAvaliacoes})
+                            </span>
+                          )}
                         </div>
                       ) : (
                         <div className="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-lg text-slate-500 text-[11px] font-medium shrink-0">
@@ -199,7 +251,7 @@ export default function BuscarProfissionais() {
                     </div>
                   </CardContent>
 
-                  <CardFooter className="pt-2 pb-4 border-t border-slate-100">
+                  <CardFooter className="pt-2 pb-4 border-t border-slate-100 flex items-center gap-2">
                     <Button
                       onClick={() =>
                         handleChamarWhatsApp(
@@ -208,11 +260,22 @@ export default function BuscarProfissionais() {
                           prestador.nomeComercial
                         )
                       }
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-10 flex items-center justify-center gap-2 font-medium text-xs sm:text-sm shadow-sm"
+                      className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-10 flex items-center justify-center gap-2 font-medium text-xs sm:text-sm shadow-sm"
                     >
                       <MessageCircle className="w-4 h-4" />
                       Conversar no WhatsApp
                     </Button>
+                    {String(user?._id) !== String(prestador._id) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => handleAbrirAvaliacao(prestador)}
+                        className="rounded-xl h-10 px-3 border-amber-300 text-amber-700 hover:bg-amber-50 gap-1.5 font-medium text-xs sm:text-sm shrink-0"
+                      >
+                        <Star className="w-4 h-4 text-amber-500" />
+                        Avaliar
+                      </Button>
+                    )}
                   </CardFooter>
                 </Card>
               ))}
@@ -220,6 +283,15 @@ export default function BuscarProfissionais() {
           )}
         </>
       )}
+
+      <AvaliarPrestadorDialog
+        prestador={prestadorParaAvaliar}
+        aberto={Boolean(prestadorParaAvaliar)}
+        onOpenChange={(aberto) => {
+          if (!aberto) setPrestadorParaAvaliar(null);
+        }}
+        onAvaliado={handleAvaliado}
+      />
     </div>
   );
 }

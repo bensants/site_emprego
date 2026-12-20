@@ -2,6 +2,8 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Oportunidade from '../models/Oportunidade.js';
 import { getJwtSecret, getJwtExpiresIn } from '../config/jwt.js';
+import { normalizarCnpj } from '../utils/validarCnpj.js';
+import { validarDadosFiscais } from '../utils/validarDadosFiscais.js';
 
 // Tipos de conta que podem ser escolhidos no cadastro público.
 // O tipo 'admin' só pode ser criado por seed ou direto no banco.
@@ -141,7 +143,13 @@ export const login = async (req, res) => {
 
 export const getMe = async (req, res) => {
   try {
-    res.json(req.user);
+    const usuario = await User.findById(req.user._id).select(
+      '+cnpj +regimeTributario -senha -cpfParticular -enderecoParticular -registroMEI'
+    );
+    if (!usuario) {
+      return res.status(404).json({ message: 'Usuário não encontrado.' });
+    }
+    res.json(usuario);
   } catch (error) {
     console.error('Erro ao obter dados do usuário:', error);
     res.status(500).json({ message: 'Erro interno ao obter dados do usuário.' });
@@ -160,9 +168,13 @@ export const updateMe = async (req, res) => {
       'categoria',
       'bio',
       'visivelNoCatalogo', // Interruptor LGPD (RF-05)
+      'cnpj',
+      'regimeTributario',
     ];
 
     const atualizacoes = {};
+    const remocoes = {};
+
     for (const campo of camposPermitidos) {
       if (req.body[campo] !== undefined) {
         if (campo === 'visivelNoCatalogo') {
@@ -176,11 +188,55 @@ export const updateMe = async (req, res) => {
       }
     }
 
+    const enviouCnpj = req.body.cnpj !== undefined;
+    const enviouRegime = req.body.regimeTributario !== undefined;
+
+    if (enviouCnpj || enviouRegime) {
+      let cnpjBase = enviouCnpj ? req.body.cnpj : undefined;
+      let regimeBase = enviouRegime ? req.body.regimeTributario : undefined;
+
+      if (!enviouCnpj || !enviouRegime) {
+        const usuarioAtual = await User.findById(req.user._id).select('+cnpj +regimeTributario');
+        if (!enviouCnpj) cnpjBase = usuarioAtual?.cnpj ?? '';
+        if (!enviouRegime) regimeBase = usuarioAtual?.regimeTributario ?? '';
+      }
+
+      const cnpjNormalizado = normalizarCnpj(cnpjBase ?? '');
+      const regimeLimpo = typeof regimeBase === 'string' ? regimeBase.trim() : regimeBase;
+
+      const { valido, mensagem } = validarDadosFiscais({
+        cnpj: regimeLimpo === 'SEM_CNPJ' && !enviouCnpj ? '' : cnpjBase,
+        regimeTributario: regimeLimpo,
+      });
+
+      if (!valido) {
+        return res.status(400).json({ message: mensagem });
+      }
+
+      if (enviouCnpj || regimeLimpo === 'SEM_CNPJ') {
+        atualizacoes.cnpj = regimeLimpo === 'SEM_CNPJ' ? '' : cnpjNormalizado;
+      }
+
+      if (enviouRegime) {
+        if (regimeLimpo === '') {
+          delete atualizacoes.regimeTributario;
+          remocoes.regimeTributario = '';
+        } else {
+          atualizacoes.regimeTributario = regimeLimpo;
+        }
+      }
+    }
+
+    const updateQuery = { $set: atualizacoes };
+    if (Object.keys(remocoes).length > 0) {
+      updateQuery.$unset = remocoes;
+    }
+
     const usuarioAtualizado = await User.findByIdAndUpdate(
       req.user._id,
-      { $set: atualizacoes },
+      updateQuery,
       { new: true, runValidators: true }
-    ).select('-senha -cpfParticular -enderecoParticular -registroMEI');
+    ).select('+cnpj +regimeTributario -senha -cpfParticular -enderecoParticular -registroMEI');
 
     return res.status(200).json({
       message: 'Perfil atualizado com sucesso.',

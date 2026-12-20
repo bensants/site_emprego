@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import Avaliacao from '../models/Avaliacao.js';
 import { escapeRegex } from '../utils/sanitize.js';
 
 // Lista explícita: só estes campos saem na API pública (RNF-01).
 const CAMPOS_PUBLICOS =
-  'nome nomeComercial telefone profissao bio categoria bairro cidade estado mediaAvaliacoes';
+  'nome nomeComercial telefone profissao bio categoria bairro cidade estado mediaAvaliacoes totalAvaliacoes';
 
 const PAGINA_PADRAO = 1;
 const LIMITE_PADRAO = 20;
@@ -97,5 +98,69 @@ export const getPrestadorPorId = async (req, res) => {
   } catch (error) {
     console.error('Erro ao buscar prestador:', error);
     res.status(500).json({ message: 'Erro ao buscar prestador.' });
+  }
+};
+
+export const avaliarPrestador = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nota } = req.body;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: 'ID de prestador inválido.' });
+    }
+
+    if (typeof nota !== 'number' || !Number.isInteger(nota) || nota < 1 || nota > 5) {
+      return res.status(400).json({ message: 'Informe uma nota inteira entre 1 e 5 estrelas.' });
+    }
+
+    if (String(req.user._id) === String(id)) {
+      return res.status(400).json({ message: 'Você não pode avaliar o próprio perfil.' });
+    }
+
+    const prestador = await User.findOne({
+      _id: id,
+      tipo: 'prestador',
+      ativo: true,
+      visivelNoCatalogo: true,
+    }).select('_id');
+
+    if (!prestador) {
+      return res.status(404).json({ message: 'Prestador não encontrado.' });
+    }
+
+    await Avaliacao.findOneAndUpdate(
+      { prestador_id: id, avaliador_id: req.user._id },
+      { $set: { nota } },
+      { upsert: true, new: true, runValidators: true }
+    );
+
+    const resumo = await Avaliacao.aggregate([
+      { $match: { prestador_id: new mongoose.Types.ObjectId(id) } },
+      {
+        $group: {
+          _id: '$prestador_id',
+          media: { $avg: '$nota' },
+          total: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const mediaAvaliacoes = resumo[0]?.media ? Math.round(resumo[0].media * 10) / 10 : nota;
+    const totalAvaliacoes = resumo[0]?.total ?? 1;
+
+    await User.findByIdAndUpdate(id, {
+      $set: { mediaAvaliacoes, totalAvaliacoes },
+    });
+
+    return res.status(200).json({
+      message: 'Avaliação registrada com sucesso.',
+      mediaAvaliacoes,
+      totalAvaliacoes,
+      suaNota: nota,
+    });
+  } catch (error) {
+    console.error('Erro ao avaliar prestador:', error);
+    return res.status(500).json({ message: 'Erro interno ao registrar avaliação.' });
   }
 };
