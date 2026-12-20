@@ -58,6 +58,7 @@ export const usuariosApi = {};
 export const prestadoresApi = {
   getAll: (params) => api.get('/prestadores', { params }).then((res) => res.data),
   getById: (id) => api.get(`/prestadores/${id}`).then((res) => res.data),
+  avaliar: (id, nota) => api.post(`/prestadores/${id}/avaliar`, { nota }).then((res) => res.data),
 };
 
 // Oportunidades e Demandas Locais

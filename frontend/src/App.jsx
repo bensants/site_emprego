@@ -11,6 +11,7 @@ import Oportunidades from './pages/Oportunidades';
 import Login from './pages/Login';
 import Registro from './pages/Registro';
 import Perfil from './pages/Perfil';
+import NotaFiscal from './pages/NotaFiscal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,6 +62,16 @@ export default function App() {
                 element={
                   <RotaProtegida>
                     <Perfil />
+                  </RotaProtegida>
+                }
+              />
+
+              {/* Orientação de NFS-e (RF-06) */}
+              <Route
+                path="perfil/nota-fiscal"
+                element={
+                  <RotaProtegida>
+                    <NotaFiscal />
                   </RotaProtegida>
                 }
               />

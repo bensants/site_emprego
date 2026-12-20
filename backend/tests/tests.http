@@ -267,3 +267,63 @@ Content-Type: application/json
 ### CT-18 - Limpeza do segundo usuário de teste -> 200 OK
 DELETE http://localhost:5000/api/auth/me
 Authorization: Bearer {{loginUser2.response.body.token}}
+
+### ==========================================================================
+### RF-06 / RNF-01: ORIENTAÇÃO DE NFS-e E DADOS FISCAIS NO PERFIL
+### ==========================================================================
+
+### CT-19 - Atualizar dados fiscais válidos (MEI + CNPJ com máscara) -> 200 OK
+PUT http://localhost:5000/api/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+Content-Type: application/json
+
+{
+  "regimeTributario": "MEI",
+  "cnpj": "11.222.333/0001-81"
+}
+
+### CT-20 - Atualizar com CNPJ inválido -> 400 Bad Request
+PUT http://localhost:5000/api/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+Content-Type: application/json
+
+{
+  "regimeTributario": "MEI",
+  "cnpj": "11.222.333/0001-99"
+}
+
+### CT-21 - Atualizar com regime tributário inválido -> 400 Bad Request
+PUT http://localhost:5000/api/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+Content-Type: application/json
+
+{
+  "regimeTributario": "REGIME_INEXISTENTE",
+  "cnpj": "11222333000181"
+}
+
+### CT-22 - Atualizar com SEM_CNPJ e CNPJ preenchido -> 400 Bad Request
+PUT http://localhost:5000/api/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+Content-Type: application/json
+
+{
+  "regimeTributario": "SEM_CNPJ",
+  "cnpj": "11222333000181"
+}
+
+### CT-23 - Atualizar dados fiscais SEM token -> 401 Unauthorized
+PUT http://localhost:5000/api/auth/me
+Content-Type: application/json
+
+{
+  "regimeTributario": "MEI",
+  "cnpj": "11222333000181"
+}
+
+### CT-24 - Consultar /api/auth/me (próprio dono vê cnpj normalizado e regimeTributario) -> 200 OK
+GET http://localhost:5000/api/auth/me
+Authorization: Bearer {{loginUser1.response.body.token}}
+
+### CT-25 - Conferir que /api/prestadores NÃO expõe cnpj nem regimeTributario -> 200 OK
+GET http://localhost:5000/api/prestadores?page=1&limit=10

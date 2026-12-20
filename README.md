@@ -89,7 +89,9 @@ site_emprego/
 │       ├── seed.js                # População inicial com prestadores reais de Óbidos
 │       ├── server.js              # Servidor Express, compressão, CORS e conexão Mongo
 │       └── utils/
-│           └── sanitize.js        # Sanitização de expressões regulares contra ReDoS
+│           ├── sanitize.js             # Sanitização de expressões regulares contra ReDoS
+│           ├── validarCnpj.js          # Validação pura de CNPJ (14 dígitos e dígitos verificadores)
+│           └── validarDadosFiscais.js  # Regras entre regime tributário e CNPJ
 │
 ├── frontend/
 │   ├── Dockerfile                 # Build multi-stage com Nginx Alpine
@@ -103,12 +105,15 @@ site_emprego/
 │       ├── components/
 │       │   ├── Layout.jsx         # Header responsivo, drawer mobile e rodapé LGPD
 │       │   └── ui/                # Componentes visuais base (Card, Button, Input, etc.)
+│       ├── config/
+│       │   └── nfse.js            # Regras e URLs oficiais de orientação de NFS-e
 │       ├── context/
 │       │   └── AuthContext.jsx    # Gerenciamento de sessão global autenticada
 │       ├── pages/
 │       │   ├── BuscarProfissionais.jsx # Vitrine pública com filtros e botão WhatsApp
 │       │   ├── Oportunidades.jsx       # Mural municipal de demandas e orçamentos
-│       │   ├── Perfil.jsx              # Painel do MEI com interruptor de visibilidade LGPD
+│       │   ├── Perfil.jsx              # Painel do MEI com interruptor de visibilidade LGPD e dados fiscais
+│       │   ├── NotaFiscal.jsx          # Orientação de NFS-e conforme regime tributário
 │       │   ├── Login.jsx               # Autenticação de usuários
 │       │   └── Registro.jsx            # Cadastro segmentado (Prestador MEI vs. Contratante)
 │       ├── App.jsx                # Roteamento central e QueryClientProvider
@@ -241,8 +246,8 @@ A base inicial já vem populada com trabalhadores autônomos e contratantes repr
 |  | `GET` | `/api/prestadores/:id` | Retorna dados públicos de um prestador específico | Público (Minimizado LGPD) |
 | **Autenticação** | `POST` | `/api/auth/register` | Cadastro de novo usuário (exige `aceiteTermos: true`, grava `aceiteTermosEm` e `versaoTermos`) | Público |
 |  | `POST` | `/api/auth/login` | Login com e-mail e senha (emite token JWT com expiração padrão `8h`) | Público |
-|  | `GET` | `/api/auth/me` | Retorna o perfil completo do usuário autenticado | Autenticado (Bearer JWT) |
-|  | `PUT` | `/api/auth/me` | Atualiza dados comerciais e interruptor de visibilidade | Autenticado (Bearer JWT) |
+|  | `GET` | `/api/auth/me` | Retorna o perfil completo do usuário autenticado (incluindo `cnpj` e `regimeTributario` apenas para o próprio dono) | Autenticado (Bearer JWT) |
+|  | `PUT` | `/api/auth/me` | Atualiza dados comerciais, interruptor de visibilidade e dados fiscais (`regimeTributario` e `cnpj`) | Autenticado (Bearer JWT) |
 |  | `DELETE` | `/api/auth/me` | Exclui fisicamente a conta e suas oportunidades em cascata (Art. 18 da LGPD) | Autenticado (Bearer JWT) |
 | **Demandas** | `GET` | `/api/oportunidades` | Lista solicitações de serviços abertas em Óbidos | Público |
 |  | `POST` | `/api/oportunidades` | Publica nova solicitação de serviço/orçamento | Autenticado (Bearer JWT) |
@@ -277,9 +282,17 @@ A base inicial já vem populada com trabalhadores autônomos e contratantes repr
 
 * **Interruptor de Visibilidade**: Implementação prática do Artigo 18 da LGPD, permitindo ao trabalhador pausar e reativar sua exibição na vitrine a qualquer momento[cite: 1, 2].
 * Gestão de dados comerciais: nome fantasia, telefone comercial, ocupação e descrição das habilidades[cite: 1, 2].
+* **Dados Fiscais Privados**: seleção de `regimeTributario` (`MEI`, `SIMPLES`, `OUTRO`, `SEM_CNPJ`) e `cnpj` (armazenado sem máscara, visível apenas ao próprio usuário).
 
 
-4. Autenticação e Cadastro (`/login` e `/registro`):
+4. Orientação de NFS-e (`/perfil/nota-fiscal`, rota protegida):
+
+
+* Exibe para onde o prestador deve ir emitir sua Nota Fiscal de Serviço Eletrônica conforme o `regimeTributario` informado no perfil (Emissor Nacional para `MEI`/`SIMPLES`, portal informativo e orientação com contador para `OUTRO`, consulta à Prefeitura de Óbidos para `SEM_CNPJ`).
+* A plataforma não emite, não armazena e não cancela notas fiscais.
+
+
+5. Autenticação e Cadastro (`/login` e `/registro`):
 
 
 * Formulários objetivos com separação clara de papéis entre Prestador Autônomo e Tomador de Serviços[cite: 1, 2].

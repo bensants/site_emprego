@@ -74,6 +74,7 @@ const UserSchema = new mongoose.Schema(
     categoria: { type: String, default: 'Obras, Reformas e Manutenção Residencial', trim: true },
     visivelNoCatalogo: { type: Boolean, default: true },
     mediaAvaliacoes: { type: Number, default: null },
+    totalAvaliacoes: { type: Number, default: 0 },
 
     // ==========================================
     // DADOS SENSÍVEIS (LGPD - PROTEGIDOS)
@@ -81,6 +82,12 @@ const UserSchema = new mongoose.Schema(
     cpfParticular: { type: String, default: '', select: false },
     enderecoParticular: { type: String, default: '', select: false },
     registroMEI: { type: String, default: '', select: false },
+    cnpj: { type: String, default: '', trim: true, select: false },
+    regimeTributario: {
+      type: String,
+      enum: ['MEI', 'SIMPLES', 'OUTRO', 'SEM_CNPJ'],
+      select: false,
+    },
 
     // ==========================================
     // CONSENTIMENTO LGPD
