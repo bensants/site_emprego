@@ -5,7 +5,7 @@ import { escapeRegex } from '../utils/sanitize.js';
 
 // Lista explícita: só estes campos saem na API pública (RNF-01).
 const CAMPOS_PUBLICOS =
-  'nome nomeComercial telefone profissao bio categoria bairro cidade estado mediaAvaliacoes totalAvaliacoes';
+  'nome nomeComercial telefone profissao bio categoria bairro cidade estado fotoPerfil mediaAvaliacoes totalAvaliacoes';
 
 const PAGINA_PADRAO = 1;
 const LIMITE_PADRAO = 20;
