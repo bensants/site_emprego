@@ -73,7 +73,15 @@ export default function Layout() {
               <div className="flex items-center gap-2">
                 <Link to="/perfil">
                   <Button variant="outline" size="sm" className="gap-2 border-slate-200 text-slate-700">
-                    <User className="w-4 h-4 text-emerald-600" />
+                    {user?.fotoPerfil ? (
+                      <img
+                        src={user.fotoPerfil}
+                        alt={user?.nome || 'Foto do perfil'}
+                        className="w-5 h-5 rounded-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-4 h-4 text-emerald-600" />
+                    )}
                     <span>{user?.nome?.split(' ')[0] || 'Meu Painel'}</span>
                   </Button>
                 </Link>

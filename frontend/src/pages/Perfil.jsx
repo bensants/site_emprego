@@ -1,5 +1,5 @@
 // frontend/src/pages/Perfil.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   User,
@@ -15,7 +15,8 @@ import {
   AlertCircle,
   FileText,
   Trash2,
-  Receipt
+  Receipt,
+  Camera
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { authApi } from '@/api/api';
 import { OPCOES_REGIME_TRIBUTARIO, formatarCnpj, limparCnpj } from '@/config/nfse';
+import { processarImagemPerfil } from '@/lib/imagemPerfil';
 
 // Taxonomia de Categorias oficiais de Óbidos/PA
 const CATEGORIAS_OFICIAIS = [
@@ -68,11 +70,13 @@ export default function Perfil() {
     categoria: CATEGORIAS_OFICIAIS[0],
     bairro: 'Centro',
     bio: '',
+    fotoPerfil: '',
     visivelNoCatalogo: true,
     regimeTributario: '',
     cnpj: '',
   });
 
+  const inputFotoRef = useRef(null);
   const [salvando, setSalvando] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState(false);
   const [erro, setErro] = useState('');
@@ -91,12 +95,34 @@ export default function Perfil() {
         categoria: user.categoria || CATEGORIAS_OFICIAIS[0],
         bairro: user.bairro || 'Centro',
         bio: user.bio || '',
+        fotoPerfil: user.fotoPerfil || '',
         visivelNoCatalogo: user.visivelNoCatalogo !== undefined ? user.visivelNoCatalogo : true,
         regimeTributario: user.regimeTributario || '',
         cnpj: formatarCnpj(user.cnpj || ''),
       });
     }
   }, [user]);
+
+  const handleSelecionarFoto = async (e) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+
+    setErro('');
+    setMensagemSucesso(false);
+    try {
+      const dataUrl = await processarImagemPerfil(arquivo);
+      setFormData((prev) => ({ ...prev, fotoPerfil: dataUrl }));
+    } catch (err) {
+      setErro(err?.message || 'Não foi possível carregar a foto.');
+    }
+  };
+
+  const handleRemoverFoto = () => {
+    setFormData((prev) => ({ ...prev, fotoPerfil: '' }));
+    setMensagemSucesso(false);
+    setErro('');
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -233,6 +259,64 @@ export default function Perfil() {
           </CardHeader>
 
           <CardContent className="pt-6 space-y-4">
+            {/* Foto de Perfil */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+              <div className="w-20 h-20 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                {formData.fotoPerfil ? (
+                  <img
+                    src={formData.fotoPerfil}
+                    alt={`Foto de perfil de ${formData.nome || 'usuário'}`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-8 h-8 text-slate-400" />
+                )}
+              </div>
+
+              <div className="space-y-2 flex-1 min-w-0">
+                <div>
+                  <p className="text-sm font-bold text-slate-900">Foto de Perfil</p>
+                  <p className="text-xs text-slate-500">
+                    Escolha uma imagem JPEG, PNG ou WebP (até 5 MB). Ela será ajustada automaticamente.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={inputFotoRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleSelecionarFoto}
+                    className="hidden"
+                    aria-label="Escolher foto de perfil"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => inputFotoRef.current?.click()}
+                    className="rounded-xl gap-1.5 border-slate-200 text-slate-700"
+                  >
+                    <Camera className="w-4 h-4 text-emerald-600" />
+                    {formData.fotoPerfil ? 'Alterar foto' : 'Escolher foto'}
+                  </Button>
+
+                  {formData.fotoPerfil && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoverFoto}
+                      className="rounded-xl gap-1.5 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Remover foto
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">

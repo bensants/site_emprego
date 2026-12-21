@@ -65,6 +65,10 @@ const UserSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    fotoPerfil: {
+      type: String,
+      default: '',
+    },
 
     // ==========================================
     // CAMPOS DE VITRINE MEI / AUTÔNOMO

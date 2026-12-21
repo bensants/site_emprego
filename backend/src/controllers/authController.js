@@ -4,6 +4,7 @@ import Oportunidade from '../models/Oportunidade.js';
 import { getJwtSecret, getJwtExpiresIn } from '../config/jwt.js';
 import { normalizarCnpj } from '../utils/validarCnpj.js';
 import { validarDadosFiscais } from '../utils/validarDadosFiscais.js';
+import { validarFotoPerfil } from '../utils/validarFotoPerfil.js';
 
 // Tipos de conta que podem ser escolhidos no cadastro público.
 // O tipo 'admin' só pode ser criado por seed ou direto no banco.
@@ -167,6 +168,7 @@ export const updateMe = async (req, res) => {
       'nomeComercial',
       'categoria',
       'bio',
+      'fotoPerfil',
       'visivelNoCatalogo', // Interruptor LGPD (RF-05)
       'cnpj',
       'regimeTributario',
@@ -185,6 +187,13 @@ export const updateMe = async (req, res) => {
           return res.status(400).json({ message: `O campo ${campo} deve ser texto válido.` });
         }
         atualizacoes[campo] = req.body[campo];
+      }
+    }
+
+    if (req.body.fotoPerfil !== undefined) {
+      const { valido: fotoValida, mensagem: mensagemFoto } = validarFotoPerfil(req.body.fotoPerfil);
+      if (!fotoValida) {
+        return res.status(400).json({ message: mensagemFoto });
       }
     }
 

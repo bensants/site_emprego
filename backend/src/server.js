@@ -45,7 +45,7 @@ app.use(
 );
 
 app.use(compression());
-app.use(express.json());
+app.use(express.json({ limit: '512kb' }));
 
 // Rate limiting para rotas críticas de autenticação
 const authLimiter = rateLimit({

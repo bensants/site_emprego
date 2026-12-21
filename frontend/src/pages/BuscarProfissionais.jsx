@@ -10,7 +10,8 @@ import {
   Briefcase,
   SlidersHorizontal,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  User
 } from 'lucide-react';
 import { prestadoresApi } from '@/api/api';
 import { useAuth } from '@/context/AuthContext';
@@ -206,13 +207,26 @@ export default function BuscarProfissionais() {
                 >
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <CardTitle className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                          {prestador.nomeComercial || prestador.nome}
-                        </CardTitle>
-                        <p className="text-xs font-medium text-emerald-700 mt-0.5">
-                          {prestador.profissao || 'Prestador Autônomo'}
-                        </p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                          {prestador.fotoPerfil ? (
+                            <img
+                              src={prestador.fotoPerfil}
+                              alt={`Foto de ${prestador.nomeComercial || prestador.nome}`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <User className="w-5 h-5 text-slate-400" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <CardTitle className="text-base sm:text-lg font-bold text-slate-900 leading-snug truncate">
+                            {prestador.nomeComercial || prestador.nome}
+                          </CardTitle>
+                          <p className="text-xs font-medium text-emerald-700 mt-0.5 truncate">
+                            {prestador.profissao || 'Prestador Autônomo'}
+                          </p>
+                        </div>
                       </div>
                       {prestador.mediaAvaliacoes !== null && prestador.mediaAvaliacoes !== undefined ? (
                         <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg text-amber-700 text-xs font-bold shrink-0">
